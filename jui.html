@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black">
+    <title>BLACK RUSSIA</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            background: #000;
+            height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            position: relative;
+            overflow: hidden;
+        }
+
+        /* ЗАДНИЙ ФОН — ТЕКСТ "пидор в сети" (как водяной знак, хаотично) */
+        .bg-text {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            opacity: 0.15;
+            font-weight: 900;
+            font-size: 18px;
+            color: #ff0000;
+            text-transform: uppercase;
+            white-space: pre;
+            overflow: hidden;
+        }
+
+        /* Генерируем много слоёв с текстом */
+        .bg-layer {
+            position: absolute;
+            width: 200%;
+            height: 200%;
+            transform: rotate(-15deg);
+        }
+        .bg-layer div {
+            display: inline-block;
+            white-space: nowrap;
+            margin-right: 40px;
+            font-size: 22px;
+            font-weight: 900;
+            letter-spacing: 2px;
+        }
+
+        /* ОСНОВНОЙ ЭКРАН ЗАГРУЗКИ (точь-в-точь как на скрине) */
+        .loading-screen {
+            position: relative;
+            z-index: 10;
+            width: 100%;
+            max-width: 400px;
+            padding: 20px;
+            text-align: center;
+            background: transparent;
+        }
+
+        /* ЗАГОЛОВОК BLACK RUSSIA */
+        .game-title {
+            font-size: 42px;
+            font-weight: 800;
+            letter-spacing: 4px;
+            background: linear-gradient(135deg, #ffffff, #cc0000);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 40px;
+            text-shadow: 0 0 20px rgba(200,0,0,0.3);
+        }
+
+        /* СТРОКА ПОДКЛЮЧЕНИЯ */
+        .connection-status {
+            margin-top: 30px;
+        }
+        .status-text {
+            font-size: 16px;
+            font-weight: 500;
+            color: #ff4444;
+            letter-spacing: 1px;
+            margin-bottom: 12px;
+        }
+        .status-sub {
+            font-size: 12px;
+            color: #666;
+        }
+
+        /* СПИННЕР (как на скриншоте — точка) */
+        .spinner-dot {
+            width: 40px;
+            height: 40px;
+            margin: 0 auto 20px;
+            position: relative;
+        }
+        .dot {
+            width: 10px;
+            height: 10px;
+            background: #cc0000;
+            border-radius: 50%;
+            position: absolute;
+            animation: dotPulse 1.2s infinite ease-in-out;
+        }
+        .dot:nth-child(1) { left: 0; top: 15px; animation-delay: -0.4s; }
+        .dot:nth-child(2) { left: 15px; top: 0; animation-delay: -0.2s; }
+        .dot:nth-child(3) { left: 30px; top: 15px; animation-delay: 0s; }
+        .dot:nth-child(4) { left: 15px; top: 30px; animation-delay: 0.2s; }
+        @keyframes dotPulse {
+            0%, 100% { opacity: 0.3; transform: scale(0.8); background: #888; }
+            50% { opacity: 1; transform: scale(1.2); background: #ff0000; }
+        }
+
+        /* ПРОГРЕСС БАР (подпись CDN) */
+        .progress-area {
+            width: 80%;
+            margin: 25px auto 0;
+        }
+        .progress-bar-bg {
+            width: 100%;
+            height: 4px;
+            background: #222;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-bottom: 10px;
+        }
+        .progress-fill {
+            width: 0%;
+            height: 100%;
+            background: #cc0000;
+            border-radius: 4px;
+            transition: width 0.1s linear;
+            box-shadow: 0 0 8px #ff0000;
+        }
+        .progress-label {
+            font-size: 11px;
+            color: #ff4444;
+            letter-spacing: 1px;
+        }
+
+        /* ДЕРЗКИЙ НИЖНИЙ КОЛОНТИТУЛ */
+        .footer-message {
+            position: fixed;
+            bottom: 20px;
+            left: 0;
+            width: 100%;
+            text-align: center;
+            font-size: 11px;
+            color: #ff0000;
+            opacity: 0.6;
+            z-index: 20;
+            font-weight: 600;
+            letter-spacing: 1px;
+        }
+
+        /* WEBVIEW (игра после загрузки) */
+        .webview-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 1000;
+            display: none;
+            flex-direction: column;
+        }
+        .webview-header {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            background: rgba(0,0,0,0.95);
+            backdrop-filter: blur(20px);
+            gap: 15px;
+            border-bottom: 1px solid #cc0000;
+        }
+        .close-game {
+            background: rgba(200,0,0,0.3);
+            border: none;
+            padding: 8px 20px;
+            border-radius: 30px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        iframe {
+            flex: 1;
+            width: 100%;
+            border: none;
+        }
+    </style>
+</head>
+<body>
+
+<!-- ЗАДНИЙ ФОН: ТЕКСТ "пидор в сети" (повторяется, хаотично) -->
+<div class="bg-text">
+    <div class="bg-layer">
+        <div>пидор в сети пидор в сети пидор в сети пидор в сети пидор в сети пидор в сети</div>
+        <div>пидор в сети пидор в сети пидор в сети пидор в сети пидор в сети пидор в сети</div>
+        <div>пидор в сети пидор в сети пидор в сети пидор в сети пидор в сети пидор в сети</div>
+        <div>пидор в сети пидор в сети пидор в сети пидор в сети пидор в сети пидор в сети</div>
+    </div>
+</div>
+
+<!-- ЭКРАН ЗАГРУЗКИ (точь-в-точь как на картинке) -->
+<div class="loading-screen" id="loadingScreen">
+    <div class="game-title">BLACK RUSSIA</div>
+    
+    <div class="spinner-dot" id="spinnerDot">
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+        <div class="dot"></div>
+    </div>
+    
+    <div class="connection-status">
+        <div class="status-text" id="statusText">Подключение к CDN 2.0.</div>
+        <div class="status-sub" id="statusSub">Ожидание ответа...</div>
+    </div>
+    
+    <div class="progress-area">
+        <div class="progress-bar-bg">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-label" id="progressLabel">0%</div>
+    </div>
+</div>
+
+<!-- НИЖНИЙ ТЕКСТ -->
+<div class="footer-message" id="footerMsg">пидор в сети</div>
+
+<!-- КОНТЕЙНЕР ДЛЯ ИГРЫ (HTML по IP) -->
+<div class="webview-container" id="webviewContainer">
+    <div class="webview-header">
+        <button class="close-game" id="closeGameBtn">← НАЗАД</button>
+        <span>BLACK RUSSIA</span>
+    </div>
+    <iframe id="gameFrame" src="about:blank"></iframe>
+</div>
+
+<script>
+    // ТВОЙ IP (сервер)
+    const SERVER_URL = 'http://141.95.190.139:1113';
+    
+    const loadingScreen = document.getElementById('loadingScreen');
+    const webviewContainer = document.getElementById('webviewContainer');
+    const gameFrame = document.getElementById('gameFrame');
+    const closeGameBtn = document.getElementById('closeGameBtn');
+    const statusText = document.getElementById('statusText');
+    const statusSub = document.getElementById('statusSub');
+    const progressFill = document.getElementById('progressFill');
+    const progressLabel = document.getElementById('progressLabel');
+    
+    let progress = 0;
+    let progressInterval;
+    let isConnected = false;
+    
+    // Имитация прогресса (как CDN)
+    function startProgress() {
+        progress = 0;
+        progressFill.style.width = '0%';
+        progressLabel.innerText = '0%';
+        
+        progressInterval = setInterval(() => {
+            if (!isConnected && progress < 90) {
+                progress += Math.floor(Math.random() * 5) + 1;
+                if (progress > 90) progress = 90;
+                progressFill.style.width = progress + '%';
+                progressLabel.innerText = progress + '%';
+            }
+        }, 150);
+    }
+    
+    function completeProgress() {
+        clearInterval(progressInterval);
+        progress = 100;
+        progressFill.style.width = '100%';
+        progressLabel.innerText = '100%';
+    }
+    
+    // Проверка и подключение к серверу
+    function connectToServer() {
+        startProgress();
+        statusText.innerText = 'Подключение к CDN 2.0.';
+        statusSub.innerText = 'Поиск сервера...';
+        
+        const iframeChecker = document.createElement('iframe');
+        iframeChecker.style.display = 'none';
+        iframeChecker.src = SERVER_URL;
+        
+        let timeoutId = setTimeout(() => {
+            if (!isConnected) {
+                clearInterval(progressInterval);
+                statusText.innerText = 'Ошибка подключения';
+                statusSub.innerText = 'Сервер не отвечает, пидор';
+                progressFill.style.width = '0%';
+                progressLabel.innerText = 'FAIL';
+                document.getElementById('footerMsg').innerHTML = 'сервер в жопе | проверь интернет';
+                
+                // Кнопка повтора (дерзкая)
+                const retryBtn = document.createElement('button');
+                retryBtn.innerText = 'ПИДОР, ПОВТОРИ';
+                retryBtn.style.marginTop = '25px';
+                retryBtn.style.padding = '10px 20px';
+                retryBtn.style.background = '#cc0000';
+                retryBtn.style.border = 'none';
+                retryBtn.style.borderRadius = '30px';
+                retryBtn.style.color = 'white';
+                retryBtn.style.fontWeight = 'bold';
+                retryBtn.style.cursor = 'pointer';
+                retryBtn.onclick = () => {
+                    retryBtn.remove();
+                    connectToServer();
+                };
+                loadingScreen.appendChild(retryBtn);
+            }
+        }, 8000);
+        
+        iframeChecker.onload = () => {
+            if (!isConnected) {
+                isConnected = true;
+                clearTimeout(timeoutId);
+                completeProgress();
+                statusText.innerText = 'Подключение к CDN 2.0.';
+                statusSub.innerText = 'Успех, загружаю...';
+                document.getElementById('footerMsg').innerHTML = 'пидор в сети ✅';
+                
+                setTimeout(() => {
+                    // Открываем игру
+                    loadingScreen.style.opacity = '0';
+                    setTimeout(() => {
+                        loadingScreen.style.display = 'none';
+                        webviewContainer.style.display = 'flex';
+                        gameFrame.src = SERVER_URL;
+                    }, 500);
+                }, 800);
+            }
+            iframeChecker.remove();
+        };
+        
+        iframeChecker.onerror = () => {
+            clearTimeout(timeoutId);
+            clearInterval(progressInterval);
+            statusText.innerText = 'Ошибка подключения';
+            statusSub.innerText = 'Сервер в офлайне, иди нахуй';
+            progressFill.style.width = '0%';
+            progressLabel.innerText = '0%';
+            document.getElementById('footerMsg').innerHTML = 'пидор, сервер не работает';
+        };
+        
+        document.body.appendChild(iframeChecker);
+    }
+    
+    // Закрыть игру и вернуться на экран загрузки
+    function closeGame() {
+        webviewContainer.style.display = 'none';
+        gameFrame.src = 'about:blank';
+        isConnected = false;
+        loadingScreen.style.display = 'block';
+        loadingScreen.style.opacity = '1';
+        connectToServer();
+    }
+    
+    closeGameBtn.addEventListener('click', closeGame);
+    
+    // Старт
+    connectToServer();
+    
+    // Доп. стили для адаптации
+    const style = document.createElement('style');
+    style.textContent = `
+        .bg-layer div {
+            font-size: 20px;
+            font-weight: 800;
+            color: #ff0000;
+            opacity: 0.25;
+            font-family: monospace;
+        }
+        button {
+            cursor: pointer;
+        }
+    `;
+    document.head.appendChild(style);
+</script>
+
+</body>
+</html>
